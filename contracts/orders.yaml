@@ -1,0 +1,56 @@
+kpi_id: orders
+display_name: "Order Count"
+description: "Total number of completed non-cancelled orders"
+
+formula:
+  expression: "COUNT(DISTINCT order_id)"
+  source_table: orders
+  grain_default: daily
+  filters:
+    - "is_cancelled = false"
+
+dimensions: [region, channel, device_type, product_category]
+
+drivers:
+  ordered:
+    - dimension: channel
+      weight: 0.40
+    - dimension: region
+      weight: 0.30
+    - dimension: product_category
+      weight: 0.30
+
+thresholds:
+  material_movement_pct: 0.05
+  anomaly_sigma: 2.5
+  critical_drop_pct: 0.15
+
+freshness:
+  source: orders
+  sla_minutes: 30
+
+lineage:
+  upstream:
+    - table: orders
+      column: order_id
+      transform: "COUNT DISTINCT"
+
+access:
+  roles:
+    - role: executive
+      filter: null
+    - role: analyst
+      filter: null
+    - role: regional_manager
+      filter: "region = :user_region"
+
+owner:
+  team: Operations
+  contact: ops@demo.com
+
+confidence_components:
+  freshness_weight: 0.30
+  quality_weight: 0.25
+  agreement_weight: 0.20
+  sample_size_weight: 0.15
+  method_consensus_weight: 0.10

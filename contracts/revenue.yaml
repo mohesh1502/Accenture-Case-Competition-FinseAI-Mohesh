@@ -1,0 +1,70 @@
+kpi_id: revenue
+display_name: "Total Revenue"
+description: "Sum of all recognized order revenue net of discounts"
+
+formula:
+  expression: "SUM(quantity * unit_price - discount_amount)"
+  source_table: orders
+  grain_default: daily
+  filters:
+    - "is_cancelled = false"
+    - "order_date IS NOT NULL"
+
+dimensions:
+  - region
+  - channel
+  - device_type
+  - product_category
+
+drivers:
+  ordered:
+    - dimension: channel
+      weight: 0.35
+    - dimension: device_type
+      weight: 0.25
+    - dimension: marketing_spend
+      weight: 0.20
+    - dimension: inventory_fill_rate
+      weight: 0.20
+
+thresholds:
+  material_movement_pct: 0.05
+  anomaly_sigma: 2.5
+  critical_drop_pct: 0.15
+
+freshness:
+  source: orders
+  sla_minutes: 30
+  grace_minutes: 10
+
+lineage:
+  upstream:
+    - table: orders
+      column: revenue
+      transform: "SUM with discount deduction"
+    - table: inventory
+      column: quantity_on_hand
+      relationship: "constrains revenue via product availability"
+    - table: marketing_spend
+      column: spend_amount
+      relationship: "drives traffic → conversion → revenue"
+
+access:
+  roles:
+    - role: executive
+      filter: null
+    - role: analyst
+      filter: null
+    - role: regional_manager
+      filter: "region = :user_region"
+
+owner:
+  team: Finance
+  contact: finance-analytics@demo.com
+
+confidence_components:
+  freshness_weight: 0.30
+  quality_weight: 0.25
+  agreement_weight: 0.20
+  sample_size_weight: 0.15
+  method_consensus_weight: 0.10

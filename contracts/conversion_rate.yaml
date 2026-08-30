@@ -1,0 +1,59 @@
+kpi_id: conversion_rate
+display_name: "Conversion Rate"
+description: "Ratio of web sessions that resulted in a purchase"
+
+formula:
+  expression: "SUM(conversions)::float / NULLIF(SUM(sessions), 0)"
+  source_table: web_analytics
+  grain_default: daily
+  filters:
+    - "sessions > 0"
+
+dimensions: [device_type, channel, region]
+
+drivers:
+  ordered:
+    - dimension: device_type
+      weight: 0.40
+    - dimension: channel
+      weight: 0.35
+    - dimension: region
+      weight: 0.25
+
+thresholds:
+  material_movement_pct: 0.02
+  anomaly_sigma: 2.0
+  critical_drop_pct: 0.10
+
+freshness:
+  source: web_analytics
+  sla_minutes: 60
+
+lineage:
+  upstream:
+    - table: web_analytics
+      column: conversions
+      transform: "SUM"
+    - table: web_analytics
+      column: sessions
+      transform: "SUM as denominator"
+
+access:
+  roles:
+    - role: executive
+      filter: null
+    - role: analyst
+      filter: null
+    - role: regional_manager
+      filter: "region = :user_region"
+
+owner:
+  team: Growth
+  contact: growth@demo.com
+
+confidence_components:
+  freshness_weight: 0.30
+  quality_weight: 0.25
+  agreement_weight: 0.20
+  sample_size_weight: 0.15
+  method_consensus_weight: 0.10

@@ -1,0 +1,59 @@
+kpi_id: gross_margin
+display_name: "Gross Margin %"
+description: "Percentage of revenue remaining after cost of goods sold"
+
+formula:
+  expression: "SUM(gross_margin) / NULLIF(SUM(revenue), 0)"
+  source_table: orders
+  grain_default: daily
+  filters:
+    - "is_cancelled = false"
+
+dimensions: [product_category, channel, region]
+
+drivers:
+  ordered:
+    - dimension: product_category
+      weight: 0.55
+    - dimension: channel
+      weight: 0.25
+    - dimension: region
+      weight: 0.20
+
+thresholds:
+  material_movement_pct: 0.03
+  anomaly_sigma: 2.5
+  critical_drop_pct: 0.10
+
+freshness:
+  source: orders
+  sla_minutes: 60
+
+lineage:
+  upstream:
+    - table: orders
+      column: gross_margin
+      transform: "SUM"
+    - table: orders
+      column: revenue
+      transform: "SUM as denominator"
+
+access:
+  roles:
+    - role: executive
+      filter: null
+    - role: analyst
+      filter: null
+    - role: regional_manager
+      filter: "region = :user_region"
+
+owner:
+  team: Finance
+  contact: finance-analytics@demo.com
+
+confidence_components:
+  freshness_weight: 0.30
+  quality_weight: 0.25
+  agreement_weight: 0.20
+  sample_size_weight: 0.15
+  method_consensus_weight: 0.10
